@@ -1,0 +1,57 @@
+<!doctype html><meta charset="utf-8"><style>
+*{margin:0;padding:0}body{width:1080px;height:1920px;overflow:hidden;background:rgb(17,13,13)}
+.s{position:absolute;left:0;top:0;width:1080px;height:1920px;display:none}
+.bg,.cam{position:absolute;left:0;top:0;width:1080px;height:1920px}.cam{transform-origin:50% 55%}
+.paper .bg{background:radial-gradient(ellipse 90% 70% at 44% 40%,rgb(238,233,222),rgb(229,223,210) 55%,rgb(208,201,186))}
+.black .bg{background:rgb(17,13,13)}.red .bg{background:radial-gradient(ellipse 90% 70% at 50% 45%,rgb(190,14,52),rgb(172,4,44) 55%,rgb(118,2,30))}
+.beam{position:absolute;left:0;top:0;filter:blur(38px);mix-blend-mode:screen}
+.txt{position:absolute;top:230px;width:1080px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.ln{display:flex;direction:rtl;align-items:flex-start;width:max-content;transform-origin:50% 0}
+svg{overflow:visible;display:block}.obj{position:absolute;left:0;top:0}
+.dust{position:absolute;left:0;top:0}
+</style><body></body><script src="../timing.js"></script><script src="data.js"></script><script>
+const clamp=x=>Math.max(0,Math.min(1,x)),expo=x=>x>=1?1:x<=0?0:1-2**(-10*x);
+const bez=(x1,y1,x2,y2)=>x=>{if(x<=0)return 0;if(x>=1)return 1;let a=0,b=1,u;for(let i=0;i<30;i++){u=(a+b)/2;(3*(1-u)**2*u*x1+3*(1-u)*u*u*x2+u**3<x)?a=u:b=u}return 3*(1-u)**2*u*y1+3*(1-u)*u*u*y2+u**3};
+const slide=bez(.6,0,.25,1),NUM=/-?\d+(?:\.\d+)?/g,RED='rgb(172,4,44)';
+const COL={ink:'rgb(58,54,51)',white:'rgb(250,249,246)',red:RED};
+// cut-out objects, centred on 0,0. Black-and-white with one red accent.
+const OBJ={
+ phone:()=>`<rect x="-190" y="-340" width="380" height="680" rx="62" fill="#1d1a1a"/><rect x="-160" y="-290" width="320" height="560" rx="26" fill="#d9d4ca"/><circle r="90" fill="${RED}"/><path d="M-25 -45L50 0L-25 45Z" fill="#faf9f6"/>`,
+ bulb:()=>`<circle cy="-80" r="210" fill="#f1ece0"/><path d="M-110 90H110L85 200H-85Z" fill="#f1ece0"/><rect x="-85" y="200" width="170" height="110" rx="24" fill="#8d877d"/><path d="M-70 -60L-25 -10L0 -75L25 -10L70 -60M0 -10V190" stroke="${RED}" stroke-width="16" fill="none" stroke-linejoin="round"/>`,
+ book:()=>[-1,1].map(s=>`<g transform="scale(${s} 1)"><path d="M0 -190Q180 -270 420 -200V230Q190 170 0 250Z" fill="#faf9f6" stroke="#3a3633" stroke-width="14" stroke-linejoin="round"/>${[0,1,2,3,4].map(i=>`<rect x="70" y="${-130+i*64}" width="${280-i*24}" height="20" rx="10" fill="#8d877d"/>`).join('')}</g>`).join('')+`<path d="M60 -225V90L100 50L140 90V-232Z" fill="${RED}"/>`,
+ heart:()=>`<path d="M0 260C-470 -50 -250 -420 0 -170C250 -420 470 -50 0 260Z" fill="${RED}"/>`,
+ puzzle:()=>`<path d="M-270 -170H-70C-140 -330 140 -330 70 -170H270V40C430 -30 430 250 270 180V300H-270Z" fill="#8d877d"/><path d="M70 40H270C430 -30 430 250 270 180V300H70Z" fill="${RED}"/>`,
+ bubbles:()=>[[-90,40,200],[170,-150,130],[190,170,85]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#faf9f6" fill-opacity=".16" stroke="#faf9f6" stroke-width="14"/><circle cx="${x-r*.35}" cy="${y-r*.35}" r="${r*.17}" fill="#faf9f6"/>`).join(''),
+ button:()=>`<rect x="-340" y="-125" width="680" height="250" rx="125" fill="${RED}"/><path d="M-70 -75L95 0L-70 75Z" fill="#faf9f6"/>`,
+};
+const els=S.map(([a,bg,obj,lines],n)=>{const d=document.createElement('div');d.className='s '+bg;
+ let h='<div class="bg"></div>';
+ if(bg=='black')h+=`<svg class="beam" width="1080" height="1750"><defs><linearGradient id="g${n}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff4e4" stop-opacity=".42"/><stop offset="1" stop-color="#fff4e4" stop-opacity="0"/></linearGradient></defs><path fill="url(#g${n})" d="M470 -100H610L980 1600H100Z"/></svg><canvas class="dust" width="1080" height="1920"></canvas>`;
+ h+='<div class="cam"><svg class="obj" width="1080" height="1920"></svg><div class="txt">';
+ for(const [wt,sz,col,ws] of lines)h+=`<div class="ln" style="gap:${sz*.26}px">`+ws.map(w=>`<svg width="${w.w*sz/1000}" height="${sz*1.4}" viewBox="0 -960 ${w.w} 1400"><path fill="${COL[col]}" d="${w.d}"/></svg>`).join('')+'</div>';
+ d.innerHTML=h+'</div></div>';document.body.append(d);
+ d.querySelectorAll('.ln').forEach(l=>{const w=[...l.children].reduce((s,c)=>s+c.width.baseVal.value,0)+parseFloat(l.style.gap)*(l.children.length-1);if(w>940)l.style.zoom=940/w});return d});
+const T=S.slice(1).map((s,i)=>({t0:s[0]-.2,t1:s[0]+.4,axis:i%3==1?'y':'x',dir:i%2?1:-1}));
+window.seek=t=>{
+ S.forEach(([a,bg,obj,lines],i)=>{const e=els[i],tin=T[i-1],tout=T[i];
+  const on=t>=(tin?tin.t0:0)&&t<(tout?tout.t1:99);e.style.display=on?'block':'none';if(!on)return;
+  let x=0,y=0,tx=0,ty=0,ox=0;e.style.zIndex=i;
+  for(const [tr,inc] of [[tin,1],[tout,0]]){if(!tr||t<tr.t0||t>tr.t1)continue;const k=slide((t-tr.t0)/(tr.t1-tr.t0)),H=tr.axis=='x'?1080:1920,off=tr.dir*H*(inc?k-1:k),lead=tr.dir*H*.14*Math.sin(Math.PI*k);
+   if(tr.axis=='x'){x+=off;tx+=lead;ox+=lead*.25}else{y+=off;ty+=lead*.6}}
+  e.style.transform=`translate(${x}px,${y}px)`;
+  const l=t-a;e.querySelector('.cam').style.transform=`scale(${1+Math.max(0,l)*.023})`;
+  e.querySelector('.txt').style.transform=`translate(${tx}px,${ty}px)`;
+  const ln=e.querySelectorAll('.ln');
+  lines.forEach(([wt,sz,col,ws],j)=>ws.forEach((w,m)=>{const d=t-w.t+1/30,k=expo(d/(14/30)),v=ln[j].children[m];
+    v.style.opacity=clamp(d/((sz>=140?5:8)/30));v.style.transform=`translateY(${(1-k)*sz*.1}px)`;v.style.filter=k<.99?`blur(${(1-expo(d/.4))*(sz*.1+6)}px)`:'none';
+    if(w.a){const s=expo((t-w.t)/(40/30)),A=w.a.match(NUM);let c=0;v.firstChild.setAttribute('d',w.d.replace(NUM,q=>{const p=+A[c++];return(p+(q-p)*s).toFixed(1)}))}}));
+  const in_=expo((l+.2)/.8),oy=(1-in_)*120+Math.sin(t*2.2)*8;
+  const art=obj=='hero'
+   ?(bg=='paper'?`<circle cx="540" cy="1290" r="${360*in_}" fill="${RED}"/>`:'')+`<g transform="translate(${540+ox} ${1300+oy}) scale(1.35)" style="filter:grayscale(1) contrast(1.2) brightness(1.08) drop-shadow(0 14px 30px rgba(0,0,0,.4))">${hero(t)}</g>`
+   :`<g transform="translate(${540+ox} ${1230+oy}) rotate(${Math.sin(t*1.4)*2.5}) scale(${.9+.1*in_})" style="filter:drop-shadow(0 26px 34px rgba(0,0,0,.38))">${OBJ[obj]()}</g>`;
+  e.querySelector('.obj').innerHTML=art;
+  const du=e.querySelector('.dust');if(du){const g=du.getContext('2d');g.clearRect(0,0,1080,1920);let r=7+i;const rnd=()=>(r=r*16807%2147483647)/2147483647;for(let q=0;q<46;q++){const x0=rnd()*1080,y0=rnd()*2000,vx=(rnd()-.5)*26,vy=-(14+rnd()*42),sz=1.4+rnd()*3;g.fillStyle=`rgba(235,228,220,${.15+rnd()*.5})`;g.beginPath();g.arc(x0+vx*t,((y0+vy*t)%2000+2000)%2000-40,sz,0,7);g.fill()}}
+ });
+};
+window.ready=Promise.resolve().then(()=>seek(0));
+</script>
