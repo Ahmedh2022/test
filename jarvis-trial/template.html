@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>جارفيس، نسخة تجريبية</title>
+<style>
+@font-face{font-family:Alx;src:url(data:font/ttf;base64,__FONT400__);font-weight:100 500}
+@font-face{font-family:Alx;src:url(data:font/ttf;base64,__FONT__);font-weight:600 900}
+:root{--bg:#f4f7fc;--card:#fff;--ink:#111a2e;--mute:#5a6782;--blue:#1f5fe0;--hot:#b4482c;--hotbg:#fdeee9;--line:#dde4f0}
+*{box-sizing:border-box;margin:0}
+body{font-family:Alx,system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100dvh;display:grid;grid-template-columns:minmax(300px,5fr) 7fr;line-height:1.6}
+button{font:inherit;cursor:pointer;color:inherit;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.side{background:#0f1830;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:32px;text-align:center}
+.side h1{font-size:2rem;font-weight:800}
+#orb{width:min(260px,60vw,40vh);aspect-ratio:1;border-radius:50%;border:0;position:relative;background:radial-gradient(circle,#eafdff 0 12%,#4fd8ff 22%,#1f5fe0 46%,#14275c 68%,#0f1830 70%)}
+#orb i{position:absolute;inset:7%;border-radius:50%;border:8px dashed #6fdcff;opacity:.55;animation:spin 24s linear infinite}
+#orb.talk{animation:pulse .9s ease-in-out infinite}
+#orb.talk i{animation-duration:4s;opacity:1}
+@keyframes spin{to{rotate:360deg}}
+@keyframes pulse{50%{scale:1.06}}
+#say{min-height:7.5em;max-width:34ch;font-size:1.1rem;color:#dbe6ff}
+#note{font-size:.85rem;color:#a9b8da}
+main{padding:32px;display:flex;flex-direction:column;gap:24px;min-width:0}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+nav button{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 12px;font-weight:700;font-size:1.05rem}
+nav button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+#view{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;flex:1}
+h2{font-size:1.35rem;margin-bottom:12px}
+ul{list-style:none;padding:0}
+li{display:flex;gap:16px;padding:10px 14px;border-radius:12px}
+li b{flex:0 0 7.5em}
+li.hot{background:var(--hotbg)}
+li.hot b{color:var(--hot)}
+li.rest{color:var(--mute)}
+.primary{background:var(--blue);color:#fff;border:0;border-radius:12px;padding:14px 28px;font-weight:700;margin-top:16px}
+.primary:disabled{background:#5a6782}
+blockquote{background:var(--bg);border-radius:14px;padding:18px}
+.apps{display:flex;flex-wrap:wrap;gap:10px}
+.apps button{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:10px 18px}
+.apps button[aria-pressed=true]{background:#e6eefd;border-color:var(--blue);color:var(--blue);font-weight:700}
+footer{font-size:.85rem;color:var(--mute)}
+@media (max-width:760px){body{grid-template-columns:1fr}main,.side{padding:20px}nav{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<section class="side">
+  <h1>جارفيس</h1>
+  <button id="orb" aria-label="اسمع التحية"><i></i></button>
+  <p id="say" aria-live="polite">دوس على الدايرة علشان أصحى.</p>
+  <button class="primary" id="sample">اسمع عينة صوت George</button>
+  <p id="note"></p>
+</section>
+<main>
+  <nav>
+    <button data-v="brief" aria-pressed="false">إيه المهم في الإيميل؟</button>
+    <button data-v="day" aria-pressed="false">يومي عامل إزاي؟</button>
+    <button data-v="reply" aria-pressed="false">رد على العميل</button>
+  </nav>
+  <section id="view"><h2>اختار سؤال من فوق</h2><p>هرد بالصوت وهعرض التفاصيل هنا.</p></section>
+  <div>
+    <h2>حساباتك</h2>
+    <div class="apps" id="apps"></div>
+  </div>
+  <footer>نسخة تجريبية: الإيميلات والمواعيد والحسابات كلها أمثلة. مفيش حاجة متوصلة بحساباتك ولا بتتبعت.</footer>
+</main>
+<script>
+const LINES=__LINES__, AUDIO=__AUDIO__;
+const $=s=>document.querySelector(s), orb=$('#orb');
+let player=null;
+function stop(){ if(player){player.pause();player=null} window.speechSynthesis&&speechSynthesis.cancel(); orb.classList.remove('talk') }
+function play(src){ player=new Audio(src); orb.classList.add('talk'); player.onended=()=>orb.classList.remove('talk');
+  player.play().catch(()=>{orb.classList.remove('talk');$('#note').textContent='الصوت ما اشتغلش. دوس تاني.'}) }
+function speak(key){
+  stop(); $('#say').textContent=LINES[key];
+  if(AUDIO[key]){ $('#note').textContent='الصوت: George من ElevenLabs'; return play(AUDIO[key]) }
+  const voice=window.speechSynthesis&&speechSynthesis.getVoices().find(v=>v.lang.startsWith('ar'));
+  if(!window.speechSynthesis){ $('#note').textContent='الجهاز مش بيدعم القراءة بالصوت.'; return }
+  $('#note').textContent='الصوت ده صوت الجهاز مؤقتًا، مش George.'+(voice?'':' لو مفيش صوت، نزّل صوت عربي من إعدادات تحويل النص لكلام.');
+  const u=new SpeechSynthesisUtterance(LINES[key]); u.lang='ar-EG'; if(voice)u.voice=voice;
+  u.onstart=()=>orb.classList.add('talk'); u.onend=u.onerror=()=>orb.classList.remove('talk');
+  speechSynthesis.speak(u);
+}
+window.speechSynthesis&&speechSynthesis.getVoices();
+const row=(who,what,cls)=>`<li class="${cls||''}"><b>${who}</b><span>${what}</span></li>`;
+const VIEWS={
+ brief:'<h2>٣ محتاجينك من ٤٠ إيميل</h2><ul>'+row('العميل','ممكن نأجل المكالمة؟','hot')+row('المحاسب','فاتورة مستحقة النهارده','hot')+row('الفريق','محتاجين موافقتك على الصفحة الجديدة','hot')+row('البنك','كشف الحساب الشهري','rest')+row('المتجر','طلبك اتشحن','rest')+row('٣٥ غيرهم','نشرات وإعلانات وإشعارات','rest')+'</ul>',
+ day:'<h2>النهارده</h2><ul>'+row('١٠:٠٠','اجتماع الفريق')+row('١:٠٠','مكالمة العميل','hot')+row('بعد ٢:٠٠','مفيش مواعيد','rest')+'</ul>',
+ reply:'<h2>مسودة الرد</h2><blockquote>أهلًا، مفيش مشكلة نأجل المكالمة. يناسبك بكرة الساعة ١ الضهر؟</blockquote><button class="primary" id="send">وافق وابعت (تجربة)</button>'
+};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  $('#view').innerHTML=VIEWS[b.dataset.v]; speak(b.dataset.v);
+  const s=$('#send'); if(s)s.onclick=()=>{s.disabled=true;s.textContent='اتبعت (تجربة)';speak('sent')};
+});
+orb.onclick=()=>speak('hello');
+const sample=$('#sample');
+if(AUDIO['george-ar-sample'])sample.onclick=()=>{stop();$('#say').textContent='عينة الصوت العربي المجانية من ElevenLabs.';$('#note').textContent='';play(AUDIO['george-ar-sample'])};
+else sample.hidden=true;
+['Gmail','WhatsApp','Telegram','Slack','Notion','Calendar'].forEach((n,i)=>{
+  const b=document.createElement('button'); b.textContent=n; b.setAttribute('aria-pressed',i===0||i===5);
+  b.onclick=()=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true'); $('#apps').append(b);
+});
+</script>
+</body>
+</html>
