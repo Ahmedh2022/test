@@ -63,7 +63,7 @@ input{flex:1;min-width:0;background:#07142a;border:1px solid var(--line);border-
   <section class="p" id="p-news"><h2 id="news-title">البحث</h2><ul id="news"><li class="empty">قوله: دوّر على ...</li></ul></section>
 </div>
 <footer>
-  <button class="b" id="mic" hidden>اتكلم</button>
+  <button class="b" id="mic">اتكلم</button>
   <form id="f"><input id="q" aria-label="اكتب لجارفيس" placeholder="أو اكتب: إيه المهم النهارده؟" autocomplete="off"><button class="b">ابعت</button></form>
   <button class="b" id="hush">اسكت</button>
 </footer>
@@ -249,7 +249,8 @@ async function news(){
 let listening=false,words='',partial='',quiet;
 const mic=$('#mic');
 function setupMic(){
-  const d=cap.dictation; if(!d)return; mic.hidden=false;
+  const d=cap.dictation;
+  if(!d){mic.onclick=()=>{$('#q').focus();$('#say').textContent='مايك الصفحة مش متاح هنا. دوس على المايك اللي في الكيبورد واتكلم، وبعدين ابعت. أو افتح اللينك في Chrome.'};return}
   const show=()=>$('#heard').textContent=(words+partial).trim();
   const arm=()=>{if(!listening)return;clearTimeout(quiet);quiet=setTimeout(send,2500)};
   const reset=()=>{listening=false;clearTimeout(quiet);mic.textContent='اتكلم';mic.classList.remove('live');if(state==='listening')state='idle'};
