@@ -1,0 +1,106 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face{font-family:B;src:url(fonts/BalooBhaijaan2.ttf);font-weight:400 800}
+body{margin:0;width:1080px;height:1920px;overflow:hidden}
+svg{display:block;font-family:B;font-weight:800}
+text{direction:rtl}
+</style>
+<svg id="s" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+<script src="timing.js"></script>
+<script>
+const S=document.getElementById('s'),INK='#2b2350',CUT=[0,5.8,10.2,16.2,23.4,30];
+const cl=x=>Math.max(0,Math.min(1,x)), out=x=>1-Math.pow(1-cl(x),3);
+const pop=x=>{x=cl(x);return x===0?0:1+2.7*Math.pow(x-1,3)+1.7*Math.pow(x-1,2)};
+const g=(x,y,sc,body,extra='')=>`<g transform="translate(${x} ${y}) scale(${sc})" ${extra}>${body}</g>`;
+const T=(x,y,size,txt,fill=INK,stroke='#fff')=>`<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" fill="${fill}" stroke="${stroke}" stroke-width="${stroke==='none'?0:size*.16}" stroke-linejoin="round" paint-order="stroke">${txt}</text>`;
+// a headline word that lands when it is spoken
+const W=(t,line,i,x,y,size,txt,fill,stroke)=>{const a=pop((t-WORDS[line][i][1]+.08)/.35);return a?g(x,y,a,T(0,0,size,txt,fill,stroke)):''};
+
+// one right-to-left line, centred, spaced by the real width of each word
+const ctx=document.createElement('canvas').getContext('2d');
+const L=(t,line,from,to,y,size,fill,stroke)=>{ctx.font=`800 ${size}px B`;
+  const ws=WORDS[line].slice(from,to+1).map(w=>w[0]+(line===0&&w[0]==='الموبايل'?'؟':'')+(line===4&&w[0]==='حكاية'&&size>150?'!':''));
+  const wd=ws.map(w=>ctx.measureText(w).width),gap=size*.32;let x=540+(wd.reduce((a,b)=>a+b,0)+gap*(ws.length-1))/2,h='';
+  ws.forEach((w,k)=>{h+=W(t,line,from+k,x-wd[k]/2,y,size,w,fill,stroke);x-=wd[k]+gap});return h};
+
+// ---- Farfoush: original hero, a round tangerine fuzzball with a leaf sprout ----
+function hero(t,{wave=0,talk=true,happy=false}={}){
+  const m=talk?MOUTH[Math.min(MOUTH.length-1,Math.floor(t*30))]||0:0;
+  const blink=(t%3.1)<.12?.08:1, br=1+.018*Math.sin(t*4.5), sway=Math.sin(t*2.6)*9;
+  let fur='';for(let i=0;i<22;i++){const a=i/22*Math.PI*2;fur+=`<circle cx="${Math.cos(a)*205}" cy="${Math.sin(a)*190}" r="38" fill="#ff9a2e"/>`}
+  const arm=(side,rot)=>`<g transform="translate(${side*190} 20) rotate(${rot})"><rect x="-32" y="-10" width="64" height="150" rx="32" fill="#ff9a2e"/><circle cy="135" r="43" fill="#ffb356"/></g>`;
+  const eye=x=>`<g transform="translate(${x} -45) scale(1 ${blink})"><ellipse rx="56" ry="66" fill="#fff"/><circle cx="${Math.sin(t*1.3)*6}" cy="8" r="33" fill="${INK}"/><circle cx="12" cy="-6" r="12" fill="#fff"/></g>`;
+  return `<ellipse cy="275" rx="${190-happy*20}" ry="30" fill="#000" opacity=".14"/>
+  <g transform="scale(${2-br} ${br})">
+  <ellipse cx="-80" cy="225" rx="70" ry="38" fill="#e2701a"/><ellipse cx="80" cy="225" rx="70" ry="38" fill="#e2701a"/>
+  ${arm(-1,happy?140+sway:28+sway*.6)}${arm(1,wave?-145+Math.sin(t*11)*24:happy?-140-sway:-28-sway*.6)}
+  <g transform="rotate(${sway*.6} 0 -190)"><path d="M0 -190Q-6 -260 14 -300" stroke="#2f9e62" stroke-width="18" fill="none" stroke-linecap="round"/>
+  <path d="M14 -300Q90 -370 140 -300Q75 -250 14 -300Z" fill="#46c27a"/><path d="M8 -280Q-60 -335 -100 -275Q-40 -235 8 -280Z" fill="#46c27a"/></g>
+  ${fur}<ellipse rx="215" ry="200" fill="#ff9a2e"/><ellipse cy="85" rx="140" ry="105" fill="#ffd08a"/>
+  ${eye(-68)}${eye(68)}
+  <ellipse cx="-140" cy="40" rx="34" ry="22" fill="#ff5d6c" opacity=".55"/><ellipse cx="140" cy="40" rx="34" ry="22" fill="#ff5d6c" opacity=".55"/>
+  ${m>.08?`<path d="M-55 45Q0 35 55 45Q45 ${60+m*85} 0 ${62+m*85}Q-45 ${60+m*85} -55 45Z" fill="#7a1f3d"/><ellipse cy="${55+m*62}" rx="24" ry="${m*14}" fill="#ff7b8a"/>`
+         :`<path d="M-55 48Q0 100 55 48" stroke="#7a1f3d" stroke-width="15" fill="none" stroke-linecap="round"/>`}
+  </g>`;
+}
+const bg=(c1,c2,t,hill)=>{let d='';for(let i=0;i<26;i++){const x=(i*397)%1080,y=(i*613+t*(14+i%5*6))%1920;d+=`<circle cx="${x}" cy="${y}" r="${7+i%4*4}" fill="#fff" opacity=".35"/>`}
+  return `<rect width="1080" height="1920" fill="${c1}"/><circle cx="540" cy="1050" r="${620+Math.sin(t)*12}" fill="${c2}"/>${d}<path d="M0 1560Q270 1430 560 1530T1080 1500V1920H0Z" fill="${hill}"/>`};
+
+const SCENES=[
+ t=>{ // child with a phone
+  const look=Math.sin(t*2)*3;
+  const kid=`<ellipse cy="330" rx="240" ry="34" fill="#000" opacity=".12"/>
+   <path d="M-170 320Q-180 70 0 70T170 320Z" fill="#5b6ee1"/>
+   <circle cy="-70" r="165" fill="#f2b98a"/><path d="M-170 -80Q-190 -270 10 -250Q200 -245 170 -70Q120 -170 40 -175Q-60 -120 -170 -80Z" fill="#4a2c22"/>
+   <circle cx="-60" cy="${-55+look}" r="17" fill="${INK}"/><circle cx="60" cy="${-55+look}" r="17" fill="${INK}"/>
+   <path d="M-30 20Q0 38 30 20" stroke="#8a3b2d" stroke-width="10" fill="none" stroke-linecap="round"/>
+   <rect x="-95" y="130" width="190" height="130" rx="22" fill="${INK}"/><rect x="-80" y="144" width="160" height="102" rx="10" fill="#8fe3ff"/>
+   <circle cx="-100" cy="215" r="38" fill="#f2b98a"/><circle cx="100" cy="215" r="38" fill="#f2b98a"/>`;
+  let q='';[[170,960],[910,1010],[900,800]].forEach(([x,y],i)=>q+=g(x,y+Math.sin(t*3+i)*14,pop((t-1.2-i*.3)/.4),T(0,0,130,'؟','#ff6b4a')));
+  return bg('#bfe6ff','#d9f1ff',t,'#8ed081')+g(540,1230,1.25*pop(t/.5),kid)+q
+   +L(t,0,0,1,320,120)+L(t,0,2,2,500,165,'#ff6b4a')+(t>2.8?L(t,0,3,5,665,90)+L(t,0,6,7,800,110,'#5b6ee1'):'');
+ },
+ t=>{ // hello
+  const u=t-CUT[1], y=1260+(1-pop(u/.6))*800;
+  return bg('#ffd84d','#ffe680',t,'#46c27a')
+   +L(t,1,0,1,300,125)+L(t,1,2,3,450,95)+L(t,1,4,4,755,220,'#ff6b4a')+g(540,y,1.3,hero(t,{wave:1}));
+ },
+ t=>{ // storybook
+  const u=t-CUT[2], o=out((u-.2)/.8);
+  const page=s=>`<g transform="scale(${s*o} 1)"><path d="M0 -150Q160 -215 360 -160V190Q170 140 0 200Z" fill="#fff" stroke="#e0546a" stroke-width="16" stroke-linejoin="round"/>${[0,1,2,3].map(i=>`<rect x="60" y="${-90+i*55}" width="${240-i*22}" height="18" rx="9" fill="#c9c2e8"/>`).join('')}</g>`;
+  let stars='';for(let i=0;i<9;i++){const p=((u*.45+i*.111)%1);stars+=g(540+Math.sin(i*2.4)*p*430,1360-p*520,(1-p)*o,`<path d="M0 -34L10 -10L34 0L10 10L0 34L-10 10L-34 0L-10 -10Z" fill="#ffd84d"/>`)}
+  return bg('#8f7ce8','#a896f2',t,'#5b4bb7')
+   +L(t,2,0,0,300,145)+L(t,2,1,1,450,145,'#ff6b4a')+L(t,2,2,4,590,84)+L(t,2,5,6,740,120,'#2f9e62')
+   +g(540,1040,.92*pop(u/.5),hero(t))+g(540,1480,1.15,page(-1)+page(1))+stars;
+ },
+ t=>{ // three values
+  const card=(x,y,i,label,col,icon)=>{const a=pop((t-WORDS[3][i][1]+.1)/.45);return a?g(x,y+Math.sin(t*3+i*2)*10,a,
+    `<rect x="-150" y="-190" width="300" height="380" rx="60" fill="#fff" stroke="${col}" stroke-width="18"/>${g(0,-45,1,icon)}${T(0,140,74,label,INK,'none')}`):''};
+  const heart=`<path d="M0 75C-150 -15 -75 -125 0 -50C75 -125 150 -15 0 75Z" fill="#ff5d6c"/>`;
+  const puzzle=`<path d="M-90 -55H-20C-45 -110 45 -110 20 -55H90V15C145 -10 145 80 90 55V95H-90Z" fill="#5b6ee1"/>`;
+  const bubbles=[[-30,15,62],[50,-35,42],[55,50,28]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#9be4f7" stroke="#2aa7cf" stroke-width="9"/><circle cx="${x-r*.3}" cy="${y-r*.3}" r="${r*.2}" fill="#fff"/>`).join('');
+  return bg('#ff8fa3','#ffa8b8',t,'#d9536f')
+   +card(860,520,0,'الصدق','#ff5d6c',heart)+card(540,520,1,'التعاون','#5b6ee1',puzzle)+card(220,520,2,'النضافة','#2aa7cf',bubbles)
+   +L(t,3,3,4,890,120)
+   +g(540,1370,1.1*pop((t-CUT[3])/.5),hero(t,{happy:t>20.4}));
+ },
+ t=>{ // subscribe
+  const u=t-CUT[4], jump=Math.abs(Math.sin(u*3.6))*-70*cl(1-(t-28.6));
+  let conf='';const C=['#ff5d6c','#ffd84d','#46c27a','#fff','#ff9a2e'];
+  for(let i=0;i<60;i++){const y=((i*331)%1900+u*(260+i%7*40))%1960-40;conf+=`<rect x="${(i*211)%1080}" y="${y}" width="18" height="34" rx="5" fill="${C[i%5]}" transform="rotate(${u*120+i*37} ${(i*211)%1080+9} ${y+17})"/>`}
+  const beat=1+.05*Math.sin(t*8);
+  const btn=`<rect x="-290" y="-100" width="580" height="200" rx="100" fill="#e8262f" stroke="#fff" stroke-width="14"/><path d="M135 -45L215 0L135 45Z" fill="#fff"/>${T(-55,38,115,'اشترك','#fff','none')}`;
+  return bg('#3cc3c9','#5fd3d6',t,'#23877f')+conf
+   +g(540,390,pop((t-23.65)/.45)*beat,btn)
+   +L(t,4,1,2,610,100)+L(t,4,3,6,745,96)+L(t,4,7,7,920,180,'#ffd84d',INK)
+   +g(540,1420+jump,1.05,hero(t,{happy:t>25}));
+ }];
+window.seek=t=>{
+  let i=0;while(i<4&&t>=CUT[i+1])i++;
+  let h=SCENES[i](t);
+  const u=t-CUT[i];                       // circle wipe into each new scene
+  if(i&&u<.45) h=SCENES[i-1](t)+`<clipPath id="c"><circle cx="540" cy="1050" r="${out(u/.45)*1400}"/></clipPath><g clip-path="url(#c)">${h}</g>`;
+  S.innerHTML=h;
+};
+window.ready=document.fonts.load('800 100px B','فرفوش').then(()=>seek(0));
+</script>
