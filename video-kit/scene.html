@@ -1,0 +1,49 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:A;src:url(fonts/a0.ttf);font-weight:400}@font-face{font-family:A;src:url(fonts/a1.ttf);font-weight:900}
+*{margin:0;padding:0;box-sizing:border-box}body{width:1080px;height:1920px;overflow:hidden;font-family:A;background:#17130F}
+.s{position:absolute;inset:0;overflow:hidden;display:none;transform-origin:50% 45%}
+.cream{background:radial-gradient(circle at 50% 40%,#FFFaf0,#E8DCC2)}.orange{background:radial-gradient(circle at 50% 35%,#FFAA2B,#E57A04)}.dark{background:radial-gradient(circle at 50% 45%,#46321d,#0f0c09 72%)}
+.cap{position:absolute;top:150px;width:100%;direction:rtl;text-align:center;padding:0 60px;z-index:4}
+.line{display:none}.l1{font-size:64px;line-height:1.5}.l2{font-size:106px;font-weight:900;line-height:1.35}
+.cream .cap,.orange .cap{color:#17130F}.dark .cap{color:#F4EDDF}.dark .l2{color:#FFA21F}
+.cap span{display:inline-block;margin:0 13px}
+.stage{position:absolute;left:0;top:0;width:1080px;height:1920px;perspective:1600px;z-index:2}
+.card{position:absolute;left:90px;width:900px;top:1330px;height:700px;border-radius:70px;transform-origin:50% 100%}
+.cream .card{background:linear-gradient(#FF9E1B,#D96A00);box-shadow:0 22px 0 #a34f00,0 50px 100px rgba(90,50,0,.4)}
+.orange .card{background:linear-gradient(#2c2218,#0f0c09);box-shadow:0 22px 0 #7a3c00,0 50px 100px rgba(90,40,0,.5)}
+.dark .card{background:linear-gradient(#F4EDDF,#cbbb9b);box-shadow:0 22px 0 #7d7056,0 0 160px rgba(255,150,30,.28)}
+.person{position:absolute;width:1180px;height:860px;left:-50px;bottom:0;z-index:3;filter:drop-shadow(0 0 2px rgba(0,0,0,.35)) drop-shadow(0 -6px 45px rgba(30,12,0,.55))}
+.src{position:absolute;bottom:30px;width:100%;text-align:center;font-size:28px;color:#fff;z-index:5;text-shadow:0 2px 10px #000;direction:ltr;opacity:.75}
+</style><body></body><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script><script type="module" src="three3d.js"></script><script>
+const S=[
+ [0,'dark','',[['l1',0,.7,'تعرف'],['l2',.6,2.4,'عباس محمود العقاد؟']]],
+ [2.62,'cream','pen',[['l2',2.7,4.3,'الكاتب المصري الكبير']]],
+ [4.34,'orange','stack',[['l1',4.34,5.3,'له'],['l2',5.3,6.5,'أكثر من 100 مؤلَّف']]],
+ [6.58,'dark','',[['l2',6.6,8,'عظيم عظيم عظيم'],['l1',8,8.6,'هذا الرجل']]],
+ [8.62,'cream','cap',[['l1',8.62,9.4,'وما درس'],['l2',9.4,10.4,'يا دوب..']]],
+ [11.55,'orange','question',[['l1',11.6,13.4,'طيب.. هذا البني آدم قالوا له'],['l2',13.4,15,'كيف أصبحت كاتبًا؟']]],
+ [15.04,'dark','book',[['l1',15.04,15.6,'بكتاب اسمه'],['l2',15.7,17.3,'«أنا» أو «ساعات بين الكتب»']]],
+ [17.32,'cream','pen',[['l1',17.32,18.1,'حكوا له'],['l2',18.1,19,'كيف صرت كاتب؟'],['l2',19,20.5,'عباس محمود العقاد']]],
+ [20.58,'orange','cap',[['l1',20.58,22.2,'لما سألوه ليه ما عمل الدكتوراه'],['l2',22.3,23.4,'قال: مين دي اللي يناقشني فيها؟']]],
+ [24.3,'dark','',[['l2',24.3,25.2,'طبعًا'],['l1',26.66,27.4,'شوف']]],
+ [28.86,'cream','question',[['l1',28.86,30.6,'فقالوا له'],['l2',30.6,31.9,'مين صنع منك كاتب؟']]],
+ [31.92,'orange','note',[['l1',31.92,33.8,'قال: لما كنت في المرحلة الابتدائية'],['l2',33.8,35.5,'كنت أكتب موضوع تعبير']]],
+ [35.52,'dark','lantern',[['l1',35.52,36.6,'فمرَّ علينا'],['l2',36.6,38.6,'الإمام محمد عبده']]],
+ [38.8,'cream','note',[['l2',38.86,39.8,'فمسك الدفتر..'],['l1',39.84,40,'وقال..']]]];
+const clamp=x=>Math.max(0,Math.min(1,x)),out=x=>1-(1-clamp(x))**3;
+const els=S.map(([a,th,sym,lines])=>{const d=document.createElement('div');d.className='s '+th;
+ d.innerHTML='<div class="cap">'+lines.map(([k,f,t,x])=>{const w=x.split(' ');let c=0;return `<div class="line ${k}" style="${k=="l2"&&x.length>19?"font-size:76px":""}">`+w.map(s=>{const at=f+(t-f)*.75*c/x.length;c+=s.length+1;return `<span data-t="${at}">${s}</span>`}).join('')+'</div>'}).join('')+'</div><div class="stage"><div class="card"></div><img class="person"></div><div class="src">@azma.wa3e</div>';document.body.append(d);return d});
+window.seek=async(t)=>{
+ for(let i=0;i<S.length;i++){const [a,,sym,lines]=S[i],b=i<S.length-1?S[i+1][0]:99,e=els[i],on=t>=a&&t<b;e.style.display=on?'block':'none';if(!on)continue;const l=t-a;
+  const zin=1-out(l/.25),zout=i<S.length-1?clamp((t-(b-.12))/.12):0;
+  e.style.transform=`scale(${1+zin*.18+zout*.14+l*.007})`;e.style.filter=(zin+zout>.01)?`blur(${zin*14+zout*12}px)`:'none';
+  const ls=e.querySelectorAll('.line');let cur=0;lines.forEach((x,k)=>{if(t>=x[1]-.1)cur=k});ls.forEach((x,k)=>x.style.display=(k<=cur&&k>cur-2)?'block':'none');
+  for(const s of e.querySelectorAll('span')){const k=out((t-(+s.dataset.t)+.08)/.2);s.style.opacity=k;s.style.transform=`translateY(${(1-k)*40}px) scale(${1.15-.15*k})`;s.style.filter=k<1?`blur(${(1-k)*10}px)`:'none'}
+  draw3d(sym,l,e,b-a,1);
+  e.querySelector('.card').style.transform=`rotateX(${14+(1-out(l/.5))*30}deg) rotateY(${Math.sin(t*.8)*6+(i%2?3:-3)}deg)`;
+  const p=e.querySelector('.person');const n=Math.min(603,Math.floor(t*15)+1);const src=`cut/${String(n).padStart(4,'0')}.png`;if(p.dataset.n!=src){p.dataset.n=src;p.src=src;await p.decode()}
+  // من غير رمز: المتكلم يكبر وياخد المشهد
+  p.style.transformOrigin='50% 100%';p.style.transform=`translateY(${(1-out(l/.4))*220}px) scale(${(sym?1:1.42)*(1+l*.012)})`;
+  if(!sym)e.querySelector('.card').style.top='1180px';
+ }};
+</script>
