@@ -1,1 +1,5 @@
-{ "name": "skills-panel", "version": "0.1.0", "description": "لوحة جانبية للـ skills والـ agents: دوسة واحدة تستخدمها في المشروع الحالي" }
+{
+  "name": "skills-panel",
+  "version": "0.2.0",
+  "description": "لوحة جانبية للـ skills والـ agents: دوسة واحدة تستخدمها في المشروع الحالي"
+}

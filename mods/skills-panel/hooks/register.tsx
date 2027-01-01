@@ -9,6 +9,9 @@ const use = (what: string) =>
 const SUGGEST =
   'بص على المشروع الحالي ورشحلي أنسب skill أو agent من المتسطبين، وهيفيدنا في إيه، قبل ما تنفذ.'
 
+const RULE =
+  'مع أي مهمة جديدة، لو فيه skill أو agent متاح هيفيد فعلًا، رشّحه بالعربي المصري في سطر أو اتنين (واحد أو اتنين بالكتير). لو مفيش فرق، ما ترشحش.'
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'skills-panel', description: 'افتح لوحة الـ skills' })
@@ -16,9 +19,19 @@ export const register: Register = on => {
     return next(e)
   })
 
+  // القاعدة دي بتخلي الترشيح يشتغل في أي مشروع، مش بس اللي فيه CLAUDE.md
+  on('prompt.compose', async ($, e, next) => {
+    const made = await next(e)
+    return { ...made, sections: [...made.sections, { id: 'skills-panel:suggest', text: RULE, scope: 'session' }] }
+  })
+
   on('command.run', { command: 'skills-panel' }, async $ => {
-    await $.ui.open(OPEN)
-    return { text: 'لوحة الـ skills اتفتحت.' }
+    const { isPlaced } = await $.ui.open(OPEN)
+    return {
+      text: isPlaced
+        ? 'لوحة الـ skills اتفتحت.'
+        : 'التطبيق ده مش بيعرض اللوحة الجانبية. تقدر تستخدم أي skill بكتابة /اسمها.',
+    }
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {

@@ -1,5 +1,18 @@
 {
   "name": "ahmed-mods",
-  "owner": { "name": "Ahmedh2022" },
-  "plugins": [ { "name": "skills-panel", "source": "./mods/skills-panel", "description": "لوحة جانبية للـ skills والـ agents" } ]
+  "owner": {
+    "name": "Ahmedh2022"
+  },
+  "plugins": [
+    {
+      "name": "skills-panel",
+      "source": "./mods/skills-panel",
+      "description": "لوحة جانبية للـ skills والـ agents"
+    },
+    {
+      "name": "ahmed-toolkit",
+      "source": "./.claude",
+      "description": "الـ skills والـ agents"
+    }
+  ]
 }
