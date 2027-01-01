@@ -6,8 +6,8 @@ const {chromium}=require('playwright'),{spawn}=require('child_process');
  await p.waitForFunction(()=>window.draw3d,null,{timeout:30000});
  const stills=process.argv[2];
  if(stills){for(const t of stills.split(',')){await p.evaluate(t=>seek(+t),t);await p.screenshot({path:`st_${t}.png`})}}
- else{const ff=spawn('ffmpeg',['-v','error','-y','-f','image2pipe','-framerate','30','-i','-','-i',process.env.SRC,'-map','0:v','-map','1:a','-c:v','libx264','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-t','40','-movflags','+faststart','aqqad.mp4'],{stdio:['pipe','inherit','inherit']});
-  for(let i=0;i<Math.round(40*30);i++){await p.evaluate(t=>seek(t),i/30);const buf=await p.screenshot({type:'jpeg',quality:92});if(!ff.stdin.write(buf))await new Promise(r=>ff.stdin.once('drain',r))}
+ else{const ff=spawn('ffmpeg',['-v','error','-y','-f','image2pipe','-framerate','30','-i','-','-i',process.env.SRC,'-map','0:v','-map','1:a','-c:v','libx264','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-af','afade=t=out:st=85.5:d=0.5','-t','86','-movflags','+faststart','aqqad.mp4'],{stdio:['pipe','inherit','inherit']});
+  for(let i=0;i<Math.round(86*30);i++){await p.evaluate(t=>seek(t),i/30);const buf=await p.screenshot({type:'jpeg',quality:92});if(!ff.stdin.write(buf))await new Promise(r=>ff.stdin.once('drain',r))}
   ff.stdin.end();await new Promise(r=>ff.on('close',r))}
  await b.close();
 })();
