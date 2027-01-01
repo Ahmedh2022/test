@@ -43,6 +43,9 @@ input{flex:1;min-width:0;background:#07142a;border:1px solid var(--line);border-
 #site{position:fixed;inset:16px;z-index:4;background:#fff;border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
 #site iframe{flex:1;border:0;width:100%}
 #site button{margin:8px;color:var(--ink)}
+#go{position:fixed;z-index:3;inset-inline:16px;bottom:88px;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:16px;background:#07142af2;border:1px solid var(--cy);border-radius:16px}
+#go a{text-decoration:none}
+#go .main{background:var(--cy);color:#04101f;font-size:1.2rem;padding:16px 32px}
 [hidden]{display:none!important}
 @media (max-width:760px){body{grid-template:auto 40vh auto auto auto/1fr;height:auto;overflow:auto}header,footer{grid-column:1}#core{grid-row:2}.p{max-height:300px}}
 </style>
@@ -64,6 +67,7 @@ input{flex:1;min-width:0;background:#07142a;border:1px solid var(--line);border-
   <form id="f"><input id="q" aria-label="اكتب لجارفيس" placeholder="أو اكتب: إيه المهم النهارده؟" autocomplete="off"><button class="b">ابعت</button></form>
   <button class="b" id="hush">اسكت</button>
 </footer>
+<div id="go" hidden></div>
 <div id="site" hidden><button class="b" id="close" style="background:#0b2246">اقفل المعاينة</button><iframe sandbox="" title="معاينة الصفحة"></iframe></div>
 <script>
 const LINES=__LINES__, AUDIO=__AUDIO__;
@@ -151,11 +155,12 @@ function prompt(text){
 آخر كلام: ${JSON.stringify(history.slice(-6))}
 صاحبك قال: ${JSON.stringify(text)}
 رجّع JSON بس:
-{"say":"الرد اللي هيتنطق","meetings":[{"tag":"اليوم والساعة","what":"العنوان"}],"emails":[{"tag":"المرسل","what":"المطلوب باختصار","urgent":true}],"goals":["..."],"focus":"calendar|email|goals|news|null","search":null,"q":"","news":false,"page":null}
+{"say":"الرد اللي هيتنطق","meetings":[{"tag":"اليوم والساعة","what":"العنوان"}],"emails":[{"tag":"المرسل","what":"المطلوب باختصار","urgent":true}],"goals":["..."],"focus":"calendar|email|goals|news|null","search":null,"q":"","open":null,"news":false,"page":null}
 meetings: لحد ٦ مواعيد جاية. emails: لحد ٦ والمهم الأول. لو القراية تعذرت قول كده وسيب القايمة فاضية.
 goals: القايمة كاملة فقط لو طلب يضيف أو يمسح هدف، غير كده null.
 search: "mine" لو طلب تدور في إيميله أو ملفاته أو ملفات الشركة، و"web" لو طلب تدور على النت أو معلومة عامة. غير كده null. لما search مش null خلي say جملة قصيرة إنك بتدور.
 q: كلمات البحث (لـ mine بس، كلمتين تلاتة).
+open: لو طلب تفتح موقع: {"name":"اسم الموقع","url":"الدومين الرسمي https لو متأكد منه، وإلا فاضي","q":"كلمات البحث على جوجل"}. غير كده null. لو open مش null يبقى search = null، وخلي say يقوله يدوس على الزرار.
 news: true لو طلب أخبار.
 page: لو طلب تعمل له موقع أو صفحة، HTML كامل قصير بـ CSS جواه من غير سكريبت ولا صور من بره، وما تحطش فيه بيانات من <data>. غير كده null.`;
 }
@@ -177,6 +182,7 @@ async function ask(text){
       $('#site iframe').srcdoc=`<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'">`+a.page;
       $('#site').hidden=false;
     }
+    if(a.open)showOpen(a.open,text);
     if(a.search==='mine')await searchMine(text,String(a.q||text));
     else if(a.search==='web')await searchWeb(text);
     else speak(String(a.say));
@@ -190,6 +196,15 @@ function link(url,label){
   x.href=url;x.target='_blank';x.rel='noopener';x.textContent=label;li.append(x);$('#news').append(li);
 }
 const google=(q,news)=>'https://www.google.com/search?q='+encodeURIComponent(q)+(news?'&tbm=nws':'');
+function showOpen(o,text){
+  const box=$('#go'); box.textContent='';
+  let site=null; try{const u=new URL(o.url); if(u.protocol==='https:')site=u}catch{}
+  const add=(href,label,cls)=>{const x=document.createElement('a');x.href=href;x.target='_blank';x.rel='noopener';x.className=cls;x.textContent=label;x.onclick=()=>{setTimeout(()=>box.hidden=true,300)};box.append(x)};
+  if(site)add(site.origin+site.pathname,'افتح '+site.hostname,'b main');
+  add(google(String(o.q||o.name||text)),'دوّر عليه في جوجل',site?'b':'b main');
+  const c=document.createElement('button');c.className='b';c.textContent='إلغاء';c.onclick=()=>box.hidden=true;box.append(c);
+  box.hidden=false;
+}
 async function searchMine(text,q){
   title('نتايج من إيميلك وملفاتك'); list('news',[],'بدوّر...');
   q=q.replace(/["()*]/g,' ').trim()||text;
