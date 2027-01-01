@@ -70,7 +70,7 @@ const $=s=>document.querySelector(s);
 const cap={};
 const ready=(async()=>{ if(!window.claude?.use)return;
   await Promise.all(['sample','mcp','tts','dictation'].map(async n=>{cap[n]=await window.claude.use(n).catch(()=>null)})) })();
-let state='idle', mail=null, events=null, history=[], busy=false, player=null;
+let state='idle', mail=null, events=null, history=[], busy=false, pending='', lang='ar', player=null;
 let goals=[]; try{goals=JSON.parse(localStorage.getItem('goals'))||[]}catch{}
 
 /* orb */
@@ -157,7 +157,9 @@ news: true لو طلب أخبار.
 page: لو طلب تعمل له موقع أو صفحة، HTML كامل قصير بـ CSS جواه من غير سكريبت ولا صور من بره، وما تحطش فيه بيانات من <data>. غير كده null.`;
 }
 async function ask(text){
-  if(busy||!text.trim())return; busy=true; hush(); state='thinking';
+  if(!text.trim())return;
+  if(busy){pending=text;$('#heard').textContent='هرد على دي بعد ما أخلص: '+text;return}
+  busy=true; hush(); state='thinking';
   $('#heard').textContent=text; $('#say').textContent='ثانية واحدة...';
   try{
     if(events===null)await loadData();
@@ -175,7 +177,7 @@ async function ask(text){
     speak(String(a.say));
     if(a.news)news();
   }catch(e){ state='idle'; $('#say').textContent= e.code==='not_granted'?'محتاج إذنك علشان أفكر وأرد.':e.code==='rate_limited'?'الطلبات كتير، استنى شوية وجرب تاني.':'حصلت مشكلة، جرب تاني.' }
-  finally{ busy=false; if(state==='thinking')state='idle' }
+  finally{ busy=false; if(state==='thinking')state='idle'; if(pending){const p=pending;pending='';ask(p)} }
 }
 async function news(){
   if(!cap.sample)return;
@@ -192,17 +194,24 @@ let listening=false,words='',partial='',quiet;
 const mic=$('#mic');
 function setupMic(){
   const d=cap.dictation; if(!d)return; mic.hidden=false;
-  const show=()=>$('#heard').textContent=(words+' '+partial).trim();
-  const arm=()=>{clearTimeout(quiet);quiet=setTimeout(send,1800)};
-  const send=async()=>{ if(!listening)return; listening=false; clearTimeout(quiet); await d.stop().catch(()=>{});
-    const text=(words+' '+partial).trim(); words=partial=''; mic.textContent='اتكلم';mic.classList.remove('live');state='idle'; ask(text) };
+  const show=()=>$('#heard').textContent=(words+partial).trim();
+  const arm=()=>{if(!listening)return;clearTimeout(quiet);quiet=setTimeout(send,2500)};
+  const reset=()=>{listening=false;clearTimeout(quiet);mic.textContent='اتكلم';mic.classList.remove('live');if(state==='listening')state='idle'};
+  const why={not_granted:'المايك مقفول. افتحه من أذونات الصفحة أو المتصفح.',dismissed:'ما وافقتش على المايك. دوس اتكلم تاني.',rate_limited:'المايك مشغول، جرب بعد شوية.',unavailable:'المايك مش متاح هنا. اكتب تحت.'};
+  const fail=code=>{reset();
+    if(code==='unavailable'&&lang){lang=null;$('#say').textContent='العربي مش متاح للمايك هنا. دوس اتكلم تاني.';return}
+    $('#say').textContent=why[code]||'المايك ما اشتغلش ('+(code||'خطأ')+'). جرب تاني.'};
+  const send=async()=>{ if(!listening)return; reset(); await d.stop().catch(()=>{});
+    const text=(words+partial).trim(); words=partial='';
+    if(text)ask(text); else $('#say').textContent='ما سمعتش حاجة. دوس اتكلم وقول تاني.' };
   d.onPartial(({text})=>{partial=text;show();arm()});
-  d.onFinal(({text})=>{words+=' '+text;partial='';show();arm()});
-  d.onState(({state:s})=>{ if(s==='idle'&&listening)send() });
+  d.onFinal(({text})=>{words+=text;partial='';show();arm()});
+  d.onState(({state:s,reason})=>{ if(s!=='idle'||!listening)return; if(!reason||reason==='stopped'||reason==='viewer_stopped')send(); else fail(reason) });
   mic.onclick=()=>{
     if(listening)return send();
-    hush(); words=partial=''; listening=true; mic.textContent='سامعك...';mic.classList.add('live');state='listening';
-    d.start().catch(()=>{listening=false;mic.textContent='اتكلم';mic.classList.remove('live');state='idle';$('#say').textContent='المايك مش متاح. اكتب تحت.'});
+    hush(); words=partial=''; listening=true; mic.textContent='سامعك... دوس لما تخلص';mic.classList.add('live');state='listening';
+    $('#heard').textContent='';$('#say').textContent='اتفضل يا فندم';
+    d.start(lang?{language:lang}:undefined).catch(e=>{if(listening)fail(e.code)});
   };
 }
 ready.then(()=>{ setupMic(); $('#mode').textContent=cap.mcp?'متوصل بـ Microsoft 365 للقراية بس':'وضع العرض: بيانات أمثلة' });
