@@ -13,6 +13,11 @@
       "name": "ahmed-toolkit",
       "source": "./.claude",
       "description": "الـ skills والـ agents"
+    },
+    {
+      "name": "project-tool-advisor",
+      "source": "./project-tool-advisor",
+      "description": "Tool Selection Report before every new project"
     }
   ]
 }

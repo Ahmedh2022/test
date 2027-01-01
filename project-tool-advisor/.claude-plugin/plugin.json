@@ -1,0 +1,5 @@
+{
+  "name": "project-tool-advisor",
+  "version": "1.0.0",
+  "description": "Picks the right skills, plugins and connectors before a new project, reports them, and waits for approval."
+}
